@@ -3,6 +3,11 @@
 This project follows [Semantic Versioning](https://semver.org). Before 1.0, minor versions may contain
 breaking changes, which are listed here.
 
+## Unreleased
+
+- Recognise Rust panics and compiler errors with codes such as `E0308`. Record the `rustc` version
+  and compare `Cargo.toml` and `Cargo.lock` by digest.
+
 ## 0.1.0 - 2026-12-29
 
 First public release.

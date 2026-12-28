@@ -112,6 +112,7 @@ Nothing in them runs unless you confirm the exact command. See the [threat model
 |---|---|
 | Python | Interpreter, declared and indirect packages, lock files, tracebacks, pytest results |
 | Node.js | Runtime, installed versions of declared packages, lock files, error stacks |
+| Rust | `rustc` version, Cargo manifest and lock file, panics and compiler errors with codes |
 | Git | Commit, branch and number of changed files. Off by default |
 | Docker | Client version and whether the command ran in a container. Docker is optional |
 | Anything else | The command, its output, the system, and the last lines of the error |
@@ -140,7 +141,7 @@ concentrates on explaining why a failure does or does not carry over.
 
 ## Roadmap
 
-Next: publish to PyPI, recognise failures from more ecosystems (Go, Rust, Java), and compare two
+Next: publish to PyPI, recognise failures from more ecosystems (Go, Java), and compare two
 reports with each other. The [issue tracker](https://github.com/wolf32b/faultcap/issues) has the
 details, and [PROJECT_STATUS.md](PROJECT_STATUS.md) lists what is done and what is missing.
 
