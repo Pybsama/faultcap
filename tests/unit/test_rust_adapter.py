@@ -50,6 +50,21 @@ def test_panic_across_rust_versions() -> None:
     assert compare(old, changed)[0] == Outcome.SIMILAR
 
 
+def test_worker_panic_does_not_hide_the_later_failure() -> None:
+    output = """\
+thread 'worker' (191447435) panicked at threads.rs:4:19:
+cache offline
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'main' (191447316) panicked at threads.rs:7:26:
+no records
+"""
+    found = fingerprint("", output, 101)
+    assert found.message == "no records"
+    changed = fingerprint("", output.replace("no records", "bad encoding"), 101)
+    assert compare(found, changed)[0] == Outcome.SIMILAR
+
+
 def test_cargo_test_prints_the_panic_on_stdout() -> None:
     output = """\
 ---- tests::load stdout ----
@@ -132,6 +147,7 @@ def test_unrelated_output(message: str) -> None:
 def test_rustc_and_manifests(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, output: str | None, version: str | None
 ) -> None:
+    monkeypatch.chdir(tmp_path)
     compiler = Path("/bin/rustc")
     probe = Mock(return_value=output)
     monkeypatch.setattr(rust, "find_tool", lambda name: compiler if name == "rustc" else None)
@@ -145,6 +161,49 @@ def test_rustc_and_manifests(
     assert [(item.name, item.version) for item in found.runtimes] == [("rustc", version)]
     assert found.manifests == ["Cargo.toml", "Cargo.lock"]
     probe.assert_called_once_with([compiler, "--version"], environment={"RUSTUP_AUTO_INSTALL": "0"})
+
+
+@pytest.mark.parametrize(
+    ("name", "contents"),
+    [
+        ("rust-toolchain.toml", '[toolchain]\npath = "/example"'),
+        ("rust-toolchain", '[toolchain]\npath = "/example"'),
+        ("rust-toolchain.toml", '[toolchain]\nchannel = "stable"'),
+        ("rust-toolchain", "stable\n"),
+    ],
+)
+@pytest.mark.parametrize("location", ["parent", "project", "child"])
+def test_toolchain_file_skips_rustc_probe(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, contents: str, location: str
+) -> None:
+    project = tmp_path / "project"
+    child = project / "src"
+    child.mkdir(parents=True)
+    monkeypatch.chdir(child)
+    directory = {"parent": tmp_path, "project": project, "child": child}[location]
+    (directory / name).write_text(contents, encoding="utf-8")
+    probe = Mock(return_value=None)
+    monkeypatch.setattr(rust, "find_tool", lambda _: Path("/bin/rustc"))
+    monkeypatch.setattr(rust, "query", probe)
+    adapter = RustAdapter()
+    target = Target(project, ["cargo", "test"], trusted=False)
+    assert adapter.detect(Target(project)) == (directory == project)
+    found = adapter.collect(target)
+    probe.assert_not_called()
+    assert found.runtimes[0].version is None
+    assert found.manifests == ([name] if directory == project else [])
+
+
+def test_unreadable_toolchain_check_skips_rustc_probe(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(Path, "lstat", Mock(side_effect=PermissionError))
+    monkeypatch.setattr(rust, "find_tool", lambda _: Path("/bin/rustc"))
+    probe = Mock(return_value=None)
+    monkeypatch.setattr(rust, "query", probe)
+    found = RustAdapter().collect(Target(tmp_path, ["cargo", "build"]))
+    probe.assert_not_called()
+    assert found.runtimes[0].version is None
 
 
 def test_cargo_without_rustc(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

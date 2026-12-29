@@ -6,7 +6,7 @@ breaking changes, which are listed here.
 ## Unreleased
 
 - Recognise Rust panics and compiler errors with codes such as `E0308`. Record the `rustc` version
-  and compare `Cargo.toml` and `Cargo.lock` by digest.
+  when no toolchain file applies and compare Cargo and Rust toolchain files by digest.
 
 ## 0.1.1 - 2026-12-29
 

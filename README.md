@@ -112,7 +112,7 @@ Nothing in them runs unless you confirm the exact command. See the [threat model
 |---|---|
 | Python | Interpreter, declared and indirect packages, lock files, tracebacks, pytest results |
 | Node.js | Runtime, installed versions of declared packages, lock files, error stacks |
-| Rust | `rustc` version, Cargo manifest and lock file, panics and compiler errors with codes |
+| Rust | `rustc` version when available, Cargo and toolchain files, panics and compiler errors with codes |
 | Git | Commit, branch and number of changed files. Off by default |
 | Docker | Client version and whether the command ran in a container. Docker is optional |
 | Anything else | The command, its output, the system, and the last lines of the error |
