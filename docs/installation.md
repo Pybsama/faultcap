@@ -6,13 +6,13 @@ an environment with the project you are debugging, or even its Python version.
 ## Install a release
 
 ```console
-pipx install https://github.com/wolf32b/faultcap/releases/download/v0.1.0/faultcap-0.1.0-py3-none-any.whl
+pipx install https://github.com/wolf32b/faultcap/releases/download/v0.1.1/faultcap-0.1.1-py3-none-any.whl
 ```
 
 With uv:
 
 ```console
-uv tool install https://github.com/wolf32b/faultcap/releases/download/v0.1.0/faultcap-0.1.0-py3-none-any.whl
+uv tool install https://github.com/wolf32b/faultcap/releases/download/v0.1.1/faultcap-0.1.1-py3-none-any.whl
 ```
 
 `pip install` with the same address works inside any virtual environment.
@@ -24,7 +24,7 @@ otherwise, it is not ours.
 
 Each release has a `SHA256SUMS` file. Download it next to the wheel and run
 `sha256sum --check --ignore-missing SHA256SUMS`, or in PowerShell compare it with
-`Get-FileHash faultcap-0.1.0-py3-none-any.whl`.
+`Get-FileHash faultcap-0.1.1-py3-none-any.whl`.
 
 ## Install the development version
 

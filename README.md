@@ -51,7 +51,7 @@ and the exit code all match. Anything less is reported as similar, different or 
 You need Python 3.11 or newer. Faultcap is not on PyPI yet, so install it from the release:
 
 ```console
-pipx install https://github.com/wolf32b/faultcap/releases/download/v0.1.0/faultcap-0.1.0-py3-none-any.whl
+pipx install https://github.com/wolf32b/faultcap/releases/download/v0.1.1/faultcap-0.1.1-py3-none-any.whl
 ```
 
 `uv tool install` and `pip install` accept the same address. Then check the installation:
@@ -155,7 +155,7 @@ explains the setup, which takes about five minutes. Please report missed secrets
 
 Faultcap was founded and created by **Kareem** ([@wolf32b](https://github.com/wolf32b)), who conceived
 the original idea, sets the product direction, makes the key architecture decisions and leads
-development. Version 0.1.0 was written with Claude Code, an AI coding assistant, from Kareem's
+development. Versions 0.1.0 and 0.1.1 were written with Claude Code, an AI coding assistant, from Kareem's
 specification.
 [AUTHORS.md](AUTHORS.md) has the details and credits.
 

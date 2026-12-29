@@ -1,3 +1,3 @@
 """Faultcap: portable, privacy-safe reports for failing commands."""
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"

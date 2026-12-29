@@ -13,7 +13,7 @@
 
 ## Use of AI
 
-The code, tests, documentation and graphics of version 0.1.0 were produced with Claude Code, an AI
+The code, tests, documentation and graphics of versions 0.1.0 and 0.1.1 were produced with Claude Code, an AI
 coding assistant by Anthropic, working from Kareem's specification. This includes detailed design
 choices and the pre-release review of the privacy and archive code. Commits made this way name Claude
 as co-author.

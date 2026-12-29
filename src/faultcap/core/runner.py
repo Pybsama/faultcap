@@ -10,10 +10,11 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import IO, BinaryIO
+from types import FrameType
+from typing import IO, Any, BinaryIO
 
 from faultcap.collectors.tools import find_tool
 from faultcap.errors import CommandNotFoundError, CommandNotRunnableError
@@ -240,6 +241,34 @@ def _wait(process: subprocess.Popen[bytes], deadline: float | None) -> bool:
             return True
 
 
+class _HeldInterrupt:
+    """Delays Ctrl-C until ``release``.
+
+    Without it, an interrupt that arrives while the command is being started would
+    end us before anything is ready to pass it on, and leave the command running.
+    """
+
+    def __init__(self) -> None:
+        self._pending = False
+        self._previous: Callable[[int, FrameType | None], Any] | None = None
+        if threading.current_thread() is threading.main_thread():
+            previous = signal.getsignal(signal.SIGINT)
+            if callable(previous):  # not ignored, and not set outside Python
+                self._previous = previous
+                signal.signal(signal.SIGINT, self._remember)
+
+    def _remember(self, _number: int, _frame: FrameType | None) -> None:
+        self._pending = True
+
+    def release(self) -> None:
+        """Restore the handler, and let it deal with an interrupt that arrived."""
+        if self._previous is not None:
+            signal.signal(signal.SIGINT, self._previous)
+            if self._pending:
+                self._pending = False
+                signal.raise_signal(signal.SIGINT)
+
+
 def _signal_name(code: int) -> str | None:
     if os.name == "nt":
         # Crashes appear as NTSTATUS values.
@@ -265,6 +294,7 @@ def run_command(
     executable = resolve_command(argv, cwd)
     _check_batch(executable, argv)
     started = time.monotonic()
+    interrupt = _HeldInterrupt()
     try:
         process = subprocess.Popen(
             [str(executable), *argv[1:]] if os.name == "nt" else list(argv),
@@ -278,20 +308,22 @@ def run_command(
             start_new_session=timeout is not None and os.name != "nt",
         )
     except (OSError, ValueError) as error:
+        interrupt.release()
         reason = getattr(error, "strerror", None) or str(error)
         raise CommandNotRunnableError(f"Cannot run {argv[0]}: {reason}") from error
-    if process.stdout is None or process.stderr is None:  # pragma: no cover
-        raise CommandNotRunnableError("The command's output could not be captured.")
 
     buffers = OutputBuffer(limit), OutputBuffer(limit)
-    copiers = [
-        _Copier(process.stdout, buffers[0], echo_stdout),
-        _Copier(process.stderr, buffers[1], echo_stderr),
-    ]
-    for copier in copiers:
-        copier.start()
     timed_out = False
     try:
+        interrupt.release()
+        if process.stdout is None or process.stderr is None:  # pragma: no cover
+            raise CommandNotRunnableError("The command's output could not be captured.")
+        copiers = [
+            _Copier(process.stdout, buffers[0], echo_stdout),
+            _Copier(process.stderr, buffers[1], echo_stderr),
+        ]
+        for copier in copiers:
+            copier.start()
         if not _wait(process, started + timeout if timeout is not None else None):
             timed_out = True
             _kill_tree(process)

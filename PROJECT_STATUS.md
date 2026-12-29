@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-29, for version 0.1.0. Created and led by Kareem, see [AUTHORS.md](AUTHORS.md).
+Last updated: 2026-12-29, for version 0.1.1. Created and led by Kareem, see [AUTHORS.md](AUTHORS.md).
 
 ## Done
 

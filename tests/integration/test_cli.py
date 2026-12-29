@@ -318,6 +318,15 @@ class TestVerify:
         assert levels["Operating system"] == "match"
         assert levels["Source code"] == "unknown"
 
+    def test_after_changing_folder_in_a_shell(self, cli: Cli, broken: Path, project: Path) -> None:
+        """Shells export PWD and OLDPWD, which must not turn paths into secrets."""
+        interpreter = Path(sys.executable)
+        shell = {"PWD": str(project), "OLDPWD": str(interpreter.parent)}
+        cli("run", "-o", "r", "--", str(interpreter), str(broken), env=shell)
+        assert "<redacted" not in members(project / "r.fcap")
+        result = cli("verify", "r.fcap", env=shell)
+        assert result.returncode == 0, result.stdout
+
     def test_blocked(self, cli: Cli, project: Path) -> None:
         path = craft(project / "a.fcap", ["no-such-tool", "--token", "<redacted:assignment#1>"])
         result = cli("verify", str(path))
@@ -570,6 +579,9 @@ def test_ctrl_c_reaches_a_command_with_a_time_limit(project: Path) -> None:
         deadline = time.monotonic() + 30
         while not (project / "started").exists() and time.monotonic() < deadline:
             time.sleep(0.05)
+        assert (project / "started").exists()
+        interrupted = time.monotonic()
         process.send_signal(signal.SIGINT)
         assert process.wait(20) == 130
-    assert (project / "cleaned-up").exists()
+        seconds = time.monotonic() - interrupted
+    assert (project / "cleaned-up").exists(), f"stopped after {seconds:.1f} s"

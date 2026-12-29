@@ -8,6 +8,16 @@ breaking changes, which are listed here.
 - Recognise Rust panics and compiler errors with codes such as `E0308`. Record the `rustc` version
   and compare `Cargo.toml` and `Cargo.lock` by digest.
 
+## 0.1.1 - 2026-12-29
+
+- Fixed: paths were redacted as secrets when Faultcap was started from a shell that exports `PWD` or
+  `OLDPWD`, such as bash or zsh after `cd`. `verify` could then report blockers that did not exist,
+  and `replay` could ask for a command it already had. Nothing was leaked. Reports made with 0.1.0
+  that show this need to be made again.
+- Fixed: Ctrl-C in the moment after a command starts could end Faultcap but leave the command
+  running. It is now stopped as well, after a chance to clean up.
+- The source package now includes `AUTHORS.md`.
+
 ## 0.1.0 - 2026-12-29
 
 First public release.

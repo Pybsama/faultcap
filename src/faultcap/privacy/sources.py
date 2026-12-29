@@ -16,6 +16,9 @@ _DOTENV_ENTRY = re.compile(
     re.M | re.S,
 )
 
+# "PWD" means "password" in names such as DB_PWD, but not in these two.
+_SHELL_FOLDERS = frozenset({"PWD", "OLDPWD"})
+
 SENSITIVE_FILES: tuple[str, ...] = (
     ".env",
     ".env.*",
@@ -55,8 +58,22 @@ def is_sensitive_file(path: Path, extra: Iterable[str] = ()) -> bool:
     return any(fnmatch.fnmatch(name, pattern.lower()) for pattern in (*SENSITIVE_FILES, *extra))
 
 
+def _is_shell_folder(name: str, value: str) -> bool:
+    """Whether this is the current or previous folder, which shells export after ``cd``."""
+    if name not in _SHELL_FOLDERS:
+        return False
+    try:
+        return Path(value).is_absolute() and Path(value).is_dir()
+    except (OSError, ValueError):
+        return False
+
+
 def environment_secrets(environment: Mapping[str, str]) -> set[str]:
-    return {value for name, value in environment.items() if value and is_sensitive_name(name)}
+    return {
+        value
+        for name, value in environment.items()
+        if value and is_sensitive_name(name) and not _is_shell_folder(name, value)
+    }
 
 
 def _dotenv_values(match: re.Match[str]) -> set[str]:

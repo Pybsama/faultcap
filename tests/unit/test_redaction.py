@@ -18,7 +18,7 @@ import pytest
 
 from faultcap.privacy.paths import PathNormaliser
 from faultcap.privacy.redactor import Redactor
-from faultcap.privacy.sources import dotenv_secrets
+from faultcap.privacy.sources import dotenv_secrets, environment_secrets
 
 BODY = "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8s9T0"
 
@@ -361,3 +361,17 @@ def test_dotenv_values(tmp_path: Path, content: str) -> None:
 def test_dotenv_multi_line_value(tmp_path: Path) -> None:
     (tmp_path / ".env").write_text('SIGNING_KEY="first line\nsecond line"\nB=2\n', encoding="utf-8")
     assert "first line\nsecond line" in dotenv_secrets([tmp_path])
+
+
+def test_folders_recorded_by_the_shell_are_not_secrets(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """PWD is short for "password" elsewhere, but shells keep the current folder in it."""
+    folders = {"PWD": str(tmp_path), "OLDPWD": str(tmp_path.parent)}
+    assert environment_secrets(folders) == set()
+    # Anything that is not a folder may be a password after all.
+    assert environment_secrets({"PWD": "qwertyuiop9"}) == {"qwertyuiop9"}
+    (tmp_path / "tiger-lily").mkdir()
+    monkeypatch.chdir(tmp_path)
+    assert environment_secrets({"PWD": "tiger-lily"}) == {"tiger-lily"}
+    assert environment_secrets({"DB_PWD": str(tmp_path)}) == {str(tmp_path)}
